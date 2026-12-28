@@ -103,12 +103,15 @@ var port = Environment.GetEnvironmentVariable("PORT");
 var url = string.IsNullOrEmpty(port) ? "http://0.0.0.0:8080" : $"http://0.0.0.0:{port}";
 builder.WebHost.UseUrls(url);
 
+builder.Services.AddSingleton<Backend.Services.CaptureStore>();
+
 var app = builder.Build();
 
 // Add global exception handler middleware FIRST (before other middleware)
 // This ensures it catches all exceptions in the pipeline
 app.UseMiddleware<Backend.Middleware.GlobalExceptionHandlerMiddleware>();
 app.UseMiddleware<Backend.Middleware.ReadOnlyDatabaseMiddleware>();
+app.UseMiddleware<Backend.Middleware.DatabaseRestingMiddleware>();
 
 // Enable Swagger in all environments (including production)
 app.UseSwagger();
@@ -128,6 +131,16 @@ app.MapGet("/", () => new {
     api = "/api/test",
     googleApi = "/api/google/status"
 });
+
+// Create the Capture Desk tables now; if the database is not ready, the first request tries again.
+try
+{
+    await app.Services.GetRequiredService<Backend.Services.CaptureStore>().EnsureSchemaAsync();
+}
+catch (Exception schemaEx)
+{
+    Console.WriteLine($"Capture Desk tables not ready yet: {schemaEx.Message}");
+}
 
 try
 {
