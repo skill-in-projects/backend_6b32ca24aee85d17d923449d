@@ -14,6 +14,7 @@ public record AgentAction(
     int Id,
     int DocumentId,
     string Action,
+    string Status,
     string Detail,
     string Reason,
     DateTime CreatedAt,

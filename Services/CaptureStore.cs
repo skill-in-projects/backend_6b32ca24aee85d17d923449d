@@ -54,6 +54,7 @@ public class CaptureStore
                     reason text NOT NULL,
                     created_at timestamptz NOT NULL DEFAULT now()
                 );
+                ALTER TABLE public.capture_actions ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'done';
                 """;
             await command.ExecuteNonQueryAsync(ct);
 
